@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Para Ti</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #000000 !important; overflow: hidden;
+            font-family: sans-serif;
+        }
+        #canvas-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #text {
+            position: absolute; width: 100%; text-align: center; bottom: 15%; left: 0;
+            color: #ffffff; font-size: 24px; font-weight: bold; letter-spacing: 1px;
+            text-shadow: 0 0 10px #ff2a74, 0 0 20px #ff2a74; z-index: 10;
+        }
+        #overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000000; z-index: 20;
+            display: flex; justify-content: center; align-items: center; cursor: pointer;
+        }
+        #overlay p {
+            font-size: 18px; color: #ff2a74; border: 2px solid #ff2a74;
+            padding: 12px 24px; border-radius: 30px; box-shadow: 0 0 15px rgba(255, 42, 116, 0.4);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay" onclick="startApp()">
+        <p>❤️ Toca para abrir ❤️</p>
+    </div>
+
+    <div id="canvas-container"><canvas id="heartCanvas"></canvas></div>
+    <div id="text" style="display: none;">I Wanna Be Yours... ❤️</div>
+
+    <audio id="bgMusic" src="https://r2.dev" loop></audio>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+        function startApp() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('text').style.display = 'block';
+            const audio = document.getElementById('bgMusic');
+            if (audio) { audio.play().catch(e => console.log(e)); }
+            initHeart();
+        }
+
+        function initHeart() {
+            const particles = []; const particleCount = 220;
+            function getHeartPoint(t) {
+                return {
+                    x: 16 * Math.pow(Math.sin(t), 3),
+                    y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+                };
+            }
+            for (let i = 0; i < particleCount; i++) {
+                const t = Math.PI * 2 * (i / particleCount); const point = getHeartPoint(t);
+                particles.push({
+                    x: point.x, y: point.y, baseX: point.x, baseY: point.y,
+                    size: Math.random() * 2 + 1.5, speed: Math.random() * 0.03 + 0.01, angle: t, offset: Math.random() * Math.PI * 2
+                });
+            }
+            function draw() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.15)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                const scale = Math.min(canvas.width, canvas.height) * 0.022;
+                const centerX = canvas.width / 2; const centerY = canvas.height / 2 - 30;
+                const pulse = 1 + Math.sin(Date.now() * 0.006) * 0.08;
+                particles.forEach(p => {
+                    p.offset += p.speed; const movement = Math.sin(p.offset) * 4;
+                    const curX = centerX + (p.baseX * scale * pulse) + (Math.sin(p.angle) * movement);
+                    const curY = centerY + (p.baseY * scale * pulse) + (Math.cos(p.angle) * movement);
+                    ctx.beginPath(); ctx.arc(curX, curY, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ff2a74'; ctx.fill();
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+    </script>
+</body>
+</html>
