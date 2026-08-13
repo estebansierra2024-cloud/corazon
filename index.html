@@ -5,26 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Para Ti</title>
     <style>
-        body, html {
-            margin: 0; padding: 0; width: 100%; height: 100%;
-            background-color: #000000 !important; overflow: hidden;
-            font-family: sans-serif;
+        html, body {
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            background: #000000 !important;
+            overflow: hidden;
         }
-        #canvas-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
-        canvas { display: block; width: 100%; height: 100%; }
+        canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
         #text {
-            position: absolute; width: 100%; text-align: center; bottom: 15%; left: 0;
-            color: #ffffff; font-size: 24px; font-weight: bold; letter-spacing: 1px;
-            text-shadow: 0 0 10px #ff2a74, 0 0 20px #ff2a74; z-index: 10;
+            position: absolute;
+            width: 100%;
+            background: transparent;
+            text-align: center;
+            bottom: 12%;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #ff1493, 0 0 20px #ff1493, 0 0 30px #ff1493;
+            user-select: none;
+            pointer-events: none;
+            z-index: 10;
+            display: none;
         }
         #overlay {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000000; z-index: 20;
-            display: flex; justify-content: center; align-items: center; cursor: pointer;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
         }
         #overlay p {
-            font-size: 18px; color: #ff2a74; border: 2px solid #ff2a74;
-            padding: 12px 24px; border-radius: 30px; box-shadow: 0 0 15px rgba(255, 42, 116, 0.4);
+            font-size: 18px;
+            color: #ff1493;
+            border: 2px solid #ff1493;
+            padding: 12px 24px;
+            border-radius: 30px;
+            box-shadow: 0 0 15px rgba(255, 20, 147, 0.4);
+            font-family: sans-serif;
         }
     </style>
 </head>
@@ -34,81 +67,136 @@
         <p>❤️ Toca para abrir ❤️</p>
     </div>
 
-    <div id="canvas-container"><canvas id="heartCanvas"></canvas></div>
-    <div id="text" style="display: none;">I Wanna Be Yours... ❤️</div>
+    <canvas id="pinkboard"></canvas>
+    <div id="text">I Wanna Be Yours... ❤️</div>
 
+    <!-- Enlace directo al audio de Arctic Monkeys -->
     <audio id="bgMusic" src="https://r2.dev" loop></audio>
 
     <script>
-        const canvas = document.getElementById('heartCanvas');
-        const ctx = canvas.getContext('2d');
         let appStarted = false;
-
-        function resizeCanvas() { 
-            canvas.width = window.innerWidth; 
-            canvas.height = window.innerHeight; 
-        }
-        window.addEventListener('resize', resizeCanvas); 
-        resizeCanvas();
 
         function startApp() {
             if (appStarted) return;
             appStarted = true;
-            
             document.getElementById('overlay').style.display = 'none';
             document.getElementById('text').style.display = 'block';
-            
             const audio = document.getElementById('bgMusic');
-            if (audio) { 
-                audio.play().catch(e => console.log("Audio bloqueado:", e)); 
-            }
-            
-            initHeart();
+            if (audio) { audio.play().catch(e => console.log(e)); }
+            initHeartEngine();
         }
 
-        function initHeart() {
-            const particles = []; 
-            const particleCount = 220;
-            
-            function getHeartPoint(t) {
-                return {
-                    x: 16 * Math.pow(Math.sin(t), 3),
-                    y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+        function initHeartEngine() {
+            var settings = {
+                particles: {
+                    length:   650,
+                    duration:   2.2,
+                    velocity: 120,
+                    effect: -0.75,
+                    size:      32,
+                },
+            };
+
+            (function(){var b=0;var c=["ms","moz","webkit","o"];for(var a=0;a<c.length&&!window.requestAnimationFrame;++a){window.requestAnimationFrame=window[c[a]+"RequestAnimationFrame"];window.cancelAnimationFrame=window[c[a]+"CancelAnimationFrame"]||window[c[a]+"CancelRequestAnimationFrame"]}if(!window.requestAnimationFrame){window.requestAnimationFrame=function(h,e){var d=new Date().getTime();var f=Math.max(0,16-(d-b));var g=window.setTimeout(function(){h(d+f)},f);b=d+f;return g}}if(!window.cancelAnimationFrame){window.cancelAnimationFrame=function(d){window.clearTimeout(d)}})();
+
+            var Point = (function() {
+                function Point(x, y) {
+                    this.x = (typeof x !== 'undefined') ? x : 0;
+                    this.y = (typeof y !== 'undefined') ? y : 0;
+                }
+                Point.prototype.clone = function() { return new Point(this.x, this.y); };
+                Point.prototype.length = function(length) {
+                    if (typeof length === 'undefined') return Math.sqrt(this.x * this.x + this.y * this.y);
+                    this.normalize(); this.x *= length; this.y *= length; return this;
                 };
+                Point.prototype.normalize = function() { var length = this.length(); if (length !== 0) { this.x /= length; this.y /= length; } return this; };
+                return Point;
+            })();
+
+            var Particle = (function() {
+                function Particle() { this.position = new Point(); this.velocity = new Point(); this.acceleration = new Point(); this.age = 0; }
+                Particle.prototype.initialize = function(x, y, dx, dy) {
+                    this.position.x = x; this.position.y = y; this.velocity.x = dx; this.velocity.y = dy;
+                    this.acceleration.x = dx * settings.particles.effect; this.acceleration.y = dy * settings.particles.effect; this.age = 0;
+                };
+                Particle.prototype.update = function(deltaTime) {
+                    this.position.x += this.velocity.x * deltaTime; this.position.y += this.velocity.y * deltaTime;
+                    this.velocity.x += this.acceleration.x * deltaTime; this.velocity.y += this.acceleration.y * deltaTime; this.age += deltaTime;
+                };
+                Particle.prototype.draw = function(context, image) {
+                    function ease(t) { return (--t) * t * t + 1; }
+                    var size = image.width * ease(this.age / settings.particles.duration);
+                    context.globalAlpha = 1 - this.age / settings.particles.duration;
+                    context.drawImage(image, this.position.x - size / 2, this.position.y - size / 2, size, size);
+                };
+                return Particle;
+            })();
+
+            var ParticlePool = (function() {
+                var particles, firstActive = 0, firstFree = 0, duration = settings.particles.duration;
+                function ParticlePool(length) { particles = new Array(length); for (var i = 0; i < particles.length; i++) particles[i] = new Particle(); }
+                ParticlePool.prototype.add = function(x, y, dx, dy) {
+                    particles[firstFree].initialize(x, y, dx, dy); firstFree++;
+                    if (firstFree == particles.length) firstFree = 0;
+                    if (firstActive == firstFree) { firstActive++; if (firstActive == particles.length) firstActive = 0; }
+                };
+                ParticlePool.prototype.update = function(deltaTime) {
+                    var i;
+                    if (firstActive < firstFree) { for (i = firstActive; i < firstFree; i++) particles[i].update(deltaTime); }
+                    if (firstFree < firstActive) { for (i = firstActive; i < particles.length; i++) particles[i].update(deltaTime); for (i = 0; i < firstFree; i++) particles[i].update(deltaTime); }
+                    while (particles[firstActive].age >= duration && firstActive != firstFree) { firstActive++; if (firstActive == particles.length) firstActive = 0; }
+                };
+                ParticlePool.prototype.draw = function(context, image) {
+                    var i;
+                    if (firstActive < firstFree) { for (i = firstActive; i < firstFree; i++) particles[i].draw(context, image); }
+                    if (firstFree < firstActive) { for (i = firstActive; i < particles.length; i++) particles[i].draw(context, image); for (i = 0; i < firstFree; i++) particles[i].draw(context, image); }
+                };
+                return ParticlePool;
+            })();
+
+            var canvas = document.getElementById('pinkboard');
+            var context = canvas.getContext('2d'),
+                particles = new ParticlePool(settings.particles.length),
+                particleRate = settings.particles.length / settings.particles.duration, time;
+
+            function pointOnHeart(t) {
+                return new Point(
+                    160 * Math.pow(Math.sin(t), 3),
+                    130 * Math.cos(t) - 50 * Math.cos(2 * t) - 20 * Math.cos(3 * t) - 10 * Math.cos(4 * t)
+                );
             }
-            
-            for (let i = 0; i < particleCount; i++) {
-                const t = Math.PI * 2 * (i / particleCount); 
-                const point = getHeartPoint(t);
-                particles.push({
-                    x: point.x, y: point.y, baseX: point.x, baseY: point.y,
-                    size: Math.random() * 2 + 1.5, speed: Math.random() * 0.03 + 0.01, angle: t, offset: Math.random() * Math.PI * 2
-                });
+
+            var image = (function() {
+                var canvas = document.createElement('canvas'), context = canvas.getContext('2d');
+                canvas.width = settings.particles.size; canvas.height = settings.particles.size;
+                function to(t) {
+                    var point = pointOnHeart(t);
+                    point.x = settings.particles.size / 2 + point.x * settings.particles.size / 350;
+                    point.y = settings.particles.size / 2 - point.y * settings.particles.size / 350;
+                    return point;
+                }
+                context.beginPath(); var t = -Math.PI; var point = to(t); context.moveTo(point.x, point.y);
+                while (t < Math.PI) { t += 0.01; point = to(t); context.lineTo(point.x, point.y); }
+                context.closePath(); context.fillStyle = '#ff1493'; context.fill();
+                var image = new Image(); image.src = canvas.toDataURL(); return image;
+            })();
+
+            function render() {
+                requestAnimationFrame(render);
+                var newTime = new Date().getTime() / 1000, deltaTime = newTime - (time || newTime); time = newTime;
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                var amount = particleRate * deltaTime;
+                for (var i = 0; i < amount; i++) {
+                    var angle = Math.random() * Math.PI * 2; var point = pointOnHeart(angle);
+                    var dxy = point.clone().normalize().length(settings.particles.velocity);
+                    particles.add(canvas.width / 2 + point.x, canvas.height / 2 - point.y, dxy.x, dxy.y);
+                }
+                particles.update(deltaTime); particles.draw(context, image);
             }
-            
-            function draw() {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.15)'; 
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                
-                const scale = Math.min(canvas.width, canvas.height) * 0.022;
-                const centerX = canvas.width / 2; 
-                const centerY = canvas.height / 2 - 30;
-                const pulse = 1 + Math.sin(Date.now() * 0.006) * 0.08;
-                
-                particles.forEach(p => {
-                    p.offset += p.speed; 
-                    const movement = Math.sin(p.offset) * 4;
-                    const curX = centerX + (p.baseX * scale * pulse) + (Math.sin(p.angle) * movement);
-                    const curY = centerY + (p.baseY * scale * pulse) + (Math.cos(p.angle) * movement);
-                    
-                    ctx.beginPath(); 
-                    ctx.arc(curX, curY, p.size, 0, Math.PI * 2);
-                    ctx.fillStyle = '#ff2a74'; 
-                    ctx.fill();
-                });
-                requestAnimationFrame(draw);
-            }
-            draw();
+
+            function onResize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+            window.onresize = onResize;
+            onResize(); render();
         }
     </script>
 </body>
